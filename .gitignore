@@ -3,3 +3,7 @@
 build/
 *.gcode
 !ornekler/*.gcode
+__pycache__/
+*.pyc
+kora-slicer
+kora-slicer.exe

@@ -1,0 +1,85 @@
+// Ortak veri yapıları ve küçük matematik yardımcıları
+
+// Not: Kora'da başka dosyadan içe aktarılan yapılar (struct) tip olarak tanınmadığı için
+// bu projede yapı kullanılmaz; her şey düz dizi[ondalık] olarak tutulur:
+//   üçgenler : her üçgen 9 sayı (ax ay az bx by bz cx cy cz)
+//   parçalar : her kesit çizgisi 4 sayı (x1 y1 x2 y2)
+//   halkalar : x, y, x, y ... biçiminde düz dizi
+
+işlev mutlak_o(x: ondalık) -> ondalık {
+    eğer x < 0.0 {
+        döndür -x
+    }
+    döndür x
+}
+
+işlev en_kucuk_o(a: ondalık, b: ondalık) -> ondalık {
+    eğer a < b {
+        döndür a
+    }
+    döndür b
+}
+
+işlev en_buyuk_o(a: ondalık, b: ondalık) -> ondalık {
+    eğer a > b {
+        döndür a
+    }
+    döndür b
+}
+
+işlev en_kucuk_t(a: tam, b: tam) -> tam {
+    eğer a < b {
+        döndür a
+    }
+    döndür b
+}
+
+// En yakın tam sayıya yuvarla
+işlev yuvarla(x: ondalık) -> tam {
+    değişken t: tam = taban(x + 0.5)
+    döndür t
+}
+
+// Noktayı 0.001 mm hassasiyetle tek bir tam sayı anahtara çevirir
+// (kesit uçlarını eşleştirmek için)
+işlev anahtar(x: ondalık, y: ondalık) -> tam {
+    değişken kx: tam = yuvarla(x * 1000.0) + 100000000
+    değişken ky: tam = yuvarla(y * 1000.0) + 100000000
+    döndür kx * 200000001 + ky
+}
+
+işlev mesafe(x1: ondalık, y1: ondalık, x2: ondalık, y2: ondalık) -> ondalık {
+    değişken dx = x2 - x1
+    değişken dy = y2 - y1
+    döndür karekok(dx * dx + dy * dy)
+}
+
+işlev satir_ekle(c: dizi[metin], s: metin) -> dizi[metin] {
+    ekle(c, s)
+    döndür c
+}
+
+// Çok sayıda metni ikili birleştirerek tek metne çevirir (O(n log n))
+işlev hepsini_birlestir(parcalar: dizi[metin]) -> metin {
+    değişken a: dizi[metin] = []
+    için i = 0 .. uzunluk(parcalar) {
+        ekle(a, parcalar[i])
+    }
+    eğer uzunluk(a) == 0 {
+        döndür ""
+    }
+    iken uzunluk(a) > 1 {
+        değişken b: dizi[metin] = []
+        değişken i = 0
+        iken i < uzunluk(a) {
+            eğer i + 1 < uzunluk(a) {
+                ekle(b, a[i] + a[i + 1])
+            } değilse {
+                ekle(b, a[i])
+            }
+            i = i + 2
+        }
+        a = b
+    }
+    döndür a[0]
+}

@@ -1,0 +1,160 @@
+// Çeper (perimeter) ofsetleme ve dolgu (infill) çizgileri
+içe_aktar "geo.kora"
+
+// İşaretli alan (shoelace). Pozitif = saat yönünün tersi (dış çeper), negatif = delik.
+işlev imzali_alan(h: dizi[ondalık]) -> ondalık {
+    değişken n = uzunluk(h) / 2
+    değişken s = 0.0
+    için i = 0 .. n {
+        değişken j = (i + 1) % n
+        s = s + h[i * 2] * h[j * 2 + 1] - h[j * 2] * h[i * 2 + 1]
+    }
+    döndür s / 2.0
+}
+
+// Halkayı katının İÇİNE doğru d mm kaydırır (köşelerde miter birleşimi).
+// Halka çöküyorsa (özellik d'den küçükse) boş dizi döner.
+işlev ice_kaydir(h: dizi[ondalık], d: ondalık) -> dizi[ondalık] {
+    değişken n = uzunluk(h) / 2
+    değişken sonuc: dizi[ondalık] = []
+    için i = 0 .. n {
+        değişken onceki = (i + n - 1) % n
+        değişken sonraki = (i + 1) % n
+        değişken e1x = h[i * 2] - h[onceki * 2]
+        değişken e1y = h[i * 2 + 1] - h[onceki * 2 + 1]
+        değişken e2x = h[sonraki * 2] - h[i * 2]
+        değişken e2y = h[sonraki * 2 + 1] - h[i * 2 + 1]
+        değişken l1 = karekok(e1x * e1x + e1y * e1y)
+        değişken l2 = karekok(e2x * e2x + e2y * e2y)
+        eğer (l1 < 0.000001) veya (l2 < 0.000001) {
+            ekle(sonuc, h[i * 2])
+            ekle(sonuc, h[i * 2 + 1])
+            devam
+        }
+        // Sol normaller (iç taraf solda)
+        değişken n1x = (0.0 - e1y) / l1
+        değişken n1y = e1x / l1
+        değişken n2x = (0.0 - e2y) / l2
+        değişken n2y = e2x / l2
+        değişken k = 1.0 + n1x * n2x + n1y * n2y
+        eğer k < 0.2 {
+            k = 0.2
+        }
+        ekle(sonuc, h[i * 2] + (n1x + n2x) * d / k)
+        ekle(sonuc, h[i * 2 + 1] + (n1y + n2y) * d / k)
+    }
+    // Çökme kontrolü: alanın işareti değişmemeli ve alan makul olmalı
+    değişken bos: dizi[ondalık] = []
+    değişken a0 = imzali_alan(h)
+    değişken a1 = imzali_alan(sonuc)
+    eğer (a0 > 0.0) ve ((a1 < 0.5) veya (a1 > a0)) {
+        döndür bos
+    }
+    // Delik içe (katıya) doğru ofsetlenince büyür: alan büyüklüğü artmalı
+    eğer (a0 < 0.0) ve ((a1 > -0.5) veya (a1 > a0)) {
+        döndür bos
+    }
+    döndür sonuc
+}
+
+// Tüm halkaları aynı miktarda içe kaydırır; çöken halkalar atılır.
+işlev hepsini_kaydir(halkalar: dizi[dizi[ondalık]], d: ondalık) -> dizi[dizi[ondalık]] {
+    değişken s: dizi[dizi[ondalık]] = []
+    için i = 0 .. uzunluk(halkalar) {
+        değişken k = ice_kaydir(halkalar[i], d)
+        eğer uzunluk(k) >= 6 {
+            ekle(s, k)
+        }
+    }
+    döndür s
+}
+
+// Dolgu çizgileri: yon 0 ise x + y = c, yon 1 ise x - y = c doğruları (45 derece).
+// aralik = c değerleri arası fark. Çift-tek kuralıyla halkaların içi taranır.
+// Çıktı: her parça 4 sayı (x1 y1 x2 y2); tek numaralı çizgiler ters yönlüdür (zigzag).
+işlev dolgu_cizgileri(halkalar: dizi[dizi[ondalık]], aralik: ondalık, yon: tam) -> dizi[ondalık] {
+    değişken sonuc: dizi[ondalık] = []
+    eğer uzunluk(halkalar) == 0 {
+        döndür sonuc
+    }
+    değişken s = 1.0
+    eğer yon == 1 {
+        s = -1.0
+    }
+    değişken umin = 1000000.0
+    değişken umax = -1000000.0
+    için i = 0 .. uzunluk(halkalar) {
+        için j = 0 .. uzunluk(halkalar[i]) / 2 {
+            değişken u = halkalar[i][j * 2] + s * halkalar[i][j * 2 + 1]
+            eğer u < umin {
+                umin = u
+            }
+            eğer u > umax {
+                umax = u
+            }
+        }
+    }
+    değişken c = (taban(umin / aralik) + 1.0) * aralik
+    değişken sira = 0
+    iken c < umax {
+        // Bu doğrunun halkalarla kesişimleri (y'ye göre sıralanacak)
+        değişken ky: dizi[ondalık] = []
+        değişken kx: dizi[ondalık] = []
+        için i = 0 .. uzunluk(halkalar) {
+            değişken h = halkalar[i]
+            değişken n = uzunluk(h) / 2
+            için j = 0 .. n {
+                değişken k = (j + 1) % n
+                değişken px = h[j * 2]
+                değişken py = h[j * 2 + 1]
+                değişken qx = h[k * 2]
+                değişken qy = h[k * 2 + 1]
+                değişken up = px + s * py
+                değişken uq = qx + s * qy
+                eğer (up < c) != (uq < c) {
+                    değişken t = (c - up) / (uq - up)
+                    ekle(kx, px + t * (qx - px))
+                    ekle(ky, py + t * (qy - py))
+                }
+            }
+        }
+        // Eklemeli sıralama (y'ye göre)
+        değişken m = uzunluk(ky)
+        için a = 1 .. m {
+            değişken yy = ky[a]
+            değişken xx = kx[a]
+            değişken b = a - 1
+            iken (b >= 0) ve (ky[b] > yy) {
+                ky[b + 1] = ky[b]
+                kx[b + 1] = kx[b]
+                b = b - 1
+            }
+            ky[b + 1] = yy
+            kx[b + 1] = xx
+        }
+        değişken a = 0
+        iken a + 1 < m {
+            değişken x1 = kx[a]
+            değişken y1 = ky[a]
+            değişken x2 = kx[a + 1]
+            değişken y2 = ky[a + 1]
+            eğer mesafe(x1, y1, x2, y2) > 0.3 {
+                eğer sira % 2 == 0 {
+                    ekle(sonuc, x1)
+                    ekle(sonuc, y1)
+                    ekle(sonuc, x2)
+                    ekle(sonuc, y2)
+                } değilse {
+                    ekle(sonuc, x2)
+                    ekle(sonuc, y2)
+                    ekle(sonuc, x1)
+                    ekle(sonuc, y1)
+                }
+            }
+            a = a + 2
+        }
+        sira = sira + 1
+        c = c + aralik
+    }
+    döndür sonuc
+}

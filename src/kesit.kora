@@ -1,0 +1,263 @@
+// Katman kesiti: üçgenleri Z düzlemiyle keser, kesit çizgilerini kapalı halkalara bağlar
+içe_aktar "geo.kora"
+
+// Kenarın (a-b) z düzlemiyle kesişim noktası [x, y].
+// Uçlar kanonik sıraya konur ki komşu üçgenler birebir aynı sayıyı üretsin.
+işlev kenar_kesisim(ax: ondalık, ay: ondalık, az: ondalık, bx: ondalık, by: ondalık, bz: ondalık, z: ondalık) -> dizi[ondalık] {
+    değişken degis = yanlış
+    eğer az > bz {
+        degis = doğru
+    }
+    eğer (az == bz) ve (ax > bx) {
+        degis = doğru
+    }
+    eğer (az == bz) ve (ax == bx) ve (ay > by) {
+        degis = doğru
+    }
+    eğer degis {
+        değişken tx = ax
+        değişken ty = ay
+        değişken tz = az
+        ax = bx
+        ay = by
+        az = bz
+        bx = tx
+        by = ty
+        bz = tz
+    }
+    değişken t = (z - az) / (bz - az)
+    değişken sonuc: dizi[ondalık] = []
+    ekle(sonuc, ax + t * (bx - ax))
+    ekle(sonuc, ay + t * (by - ay))
+    döndür sonuc
+}
+
+// Tüm üçgenleri z düzlemiyle keser. Çıktı: her parça 4 sayı (x1 y1 x2 y2).
+// Parçalar, katının iç tarafı SOLDA kalacak şekilde yönlendirilir
+// (dış çeperler saat yönünün tersi, delikler saat yönü).
+işlev kesit_al(uc: dizi[ondalık], z: ondalık) -> dizi[ondalık] {
+    değişken p: dizi[ondalık] = []
+    değişken n = uzunluk(uc) / 9
+    için i = 0 .. n {
+        değişken o = i * 9
+        değişken ax = uc[o]
+        değişken ay = uc[o + 1]
+        değişken az = uc[o + 2]
+        değişken bx = uc[o + 3]
+        değişken by = uc[o + 4]
+        değişken bz = uc[o + 5]
+        değişken cx = uc[o + 6]
+        değişken cy = uc[o + 7]
+        değişken cz = uc[o + 8]
+        değişken sa = az < z
+        değişken sb = bz < z
+        değişken sc = cz < z
+        eğer (sa == sb) ve (sb == sc) {
+            devam
+        }
+        değişken adet = 0
+        değişken ux = 0.0
+        değişken uy = 0.0
+        değişken vx = 0.0
+        değişken vy = 0.0
+        eğer sa != sb {
+            değişken k = kenar_kesisim(ax, ay, az, bx, by, bz, z)
+            ux = k[0]
+            uy = k[1]
+            adet = 1
+        }
+        eğer sb != sc {
+            değişken k = kenar_kesisim(bx, by, bz, cx, cy, cz, z)
+            eğer adet == 0 {
+                ux = k[0]
+                uy = k[1]
+                adet = 1
+            } değilse {
+                vx = k[0]
+                vy = k[1]
+                adet = 2
+            }
+        }
+        eğer sc != sa {
+            değişken k = kenar_kesisim(cx, cy, cz, ax, ay, az, z)
+            eğer adet == 0 {
+                ux = k[0]
+                uy = k[1]
+                adet = 1
+            } değilse {
+                vx = k[0]
+                vy = k[1]
+                adet = 2
+            }
+        }
+        eğer adet != 2 {
+            devam
+        }
+        eğer anahtar(ux, uy) == anahtar(vx, vy) {
+            devam
+        }
+        // Üçgen normalinin xy bileşeni: yüzey dışarı bakar
+        değişken nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay)
+        değişken ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az)
+        // İç taraf solda olsun: yön d = (-ny, nx)
+        değişken nokta = (vx - ux) * (0.0 - ny) + (vy - uy) * nx
+        eğer nokta < 0.0 {
+            değişken tx = ux
+            değişken ty = uy
+            ux = vx
+            uy = vy
+            vx = tx
+            vy = ty
+        }
+        ekle(p, ux)
+        ekle(p, uy)
+        ekle(p, vx)
+        ekle(p, vy)
+    }
+    döndür p
+}
+
+// Anahtar dizisinin artan sıralı indis permütasyonunu döndürür (merge sort)
+işlev sirala(k: dizi[tam]) -> dizi[tam] {
+    değişken n = uzunluk(k)
+    değişken a: dizi[tam] = []
+    değişken b: dizi[tam] = []
+    için i = 0 .. n {
+        ekle(a, i)
+        ekle(b, i)
+    }
+    değişken genislik = 1
+    iken genislik < n {
+        değişken bas = 0
+        iken bas < n {
+            değişken orta = en_kucuk_t(bas + genislik, n)
+            değişken son = en_kucuk_t(bas + 2 * genislik, n)
+            değişken i = bas
+            değişken j = orta
+            değişken t = bas
+            iken (i < orta) ve (j < son) {
+                eğer k[a[i]] <= k[a[j]] {
+                    b[t] = a[i]
+                    i = i + 1
+                } değilse {
+                    b[t] = a[j]
+                    j = j + 1
+                }
+                t = t + 1
+            }
+            iken i < orta {
+                b[t] = a[i]
+                i = i + 1
+                t = t + 1
+            }
+            iken j < son {
+                b[t] = a[j]
+                j = j + 1
+                t = t + 1
+            }
+            bas = bas + 2 * genislik
+        }
+        için i = 0 .. n {
+            a[i] = b[i]
+        }
+        genislik = genislik * 2
+    }
+    döndür a
+}
+
+// sirali (sirala çıktısı) içinde, anahtarı hedef'e eşit ilk konumu döndürür (yoksa n)
+işlev alt_sinir(k: dizi[tam], sirali: dizi[tam], hedef: tam) -> tam {
+    değişken lo = 0
+    değişken hi = uzunluk(sirali)
+    iken lo < hi {
+        değişken orta = (lo + hi) / 2
+        eğer k[sirali[orta]] < hedef {
+            lo = orta + 1
+        } değilse {
+            hi = orta
+        }
+    }
+    döndür lo
+}
+
+// Doğrusal (aynı doğru üzerindeki) ara köşeleri siler. Bu, köşelere yakın kısa kenarların
+// ofsetlemede geri-geri gitmesini önler.
+işlev sadelestir(h: dizi[ondalık]) -> dizi[ondalık] {
+    değişken n = uzunluk(h) / 2
+    değişken s: dizi[ondalık] = []
+    için i = 0 .. n {
+        değişken onceki = (i + n - 1) % n
+        değişken sonraki = (i + 1) % n
+        değişken e1x = h[i * 2] - h[onceki * 2]
+        değişken e1y = h[i * 2 + 1] - h[onceki * 2 + 1]
+        değişken e2x = h[sonraki * 2] - h[i * 2]
+        değişken e2y = h[sonraki * 2 + 1] - h[i * 2 + 1]
+        değişken l1 = karekok(e1x * e1x + e1y * e1y)
+        değişken l2 = karekok(e2x * e2x + e2y * e2y)
+        değişken carpim = e1x * e2y - e1y * e2x
+        değişken nokta = e1x * e2x + e1y * e2y
+        değişken dogrusal = (mutlak_o(carpim) <= 0.00001 * l1 * l2) ve (nokta > 0.0)
+        eğer dogrusal == yanlış {
+            ekle(s, h[i * 2])
+            ekle(s, h[i * 2 + 1])
+        }
+    }
+    döndür s
+}
+
+// Kesit parçalarını kapalı halkalara bağlar. Her halka düz dizidir: x y x y ...
+işlev halka_kur(p: dizi[ondalık]) -> dizi[dizi[ondalık]] {
+    değişken halkalar: dizi[dizi[ondalık]] = []
+    değişken n = uzunluk(p) / 4
+    değişken bas_anahtar: dizi[tam] = []
+    değişken kullanildi: dizi[tam] = []
+    için i = 0 .. n {
+        ekle(bas_anahtar, anahtar(p[i * 4], p[i * 4 + 1]))
+        ekle(kullanildi, 0)
+    }
+    değişken sirali = sirala(bas_anahtar)
+
+    için ilk = 0 .. n {
+        eğer kullanildi[ilk] == 1 {
+            devam
+        }
+        kullanildi[ilk] = 1
+        değişken halka: dizi[ondalık] = []
+        ekle(halka, p[ilk * 4])
+        ekle(halka, p[ilk * 4 + 1])
+        değişken simdiki = ilk
+        değişken kapandi = yanlış
+        iken doğru {
+            değişken ex = p[simdiki * 4 + 2]
+            değişken ey = p[simdiki * 4 + 3]
+            değişken ek = anahtar(ex, ey)
+            eğer ek == bas_anahtar[ilk] {
+                kapandi = doğru
+                kır
+            }
+            değişken j = alt_sinir(bas_anahtar, sirali, ek)
+            değişken sonraki = 0 - 1
+            iken (j < n) ve (bas_anahtar[sirali[j]] == ek) {
+                eğer kullanildi[sirali[j]] == 0 {
+                    sonraki = sirali[j]
+                    kır
+                }
+                j = j + 1
+            }
+            eğer sonraki < 0 {
+                kır
+            }
+            kullanildi[sonraki] = 1
+            ekle(halka, p[sonraki * 4])
+            ekle(halka, p[sonraki * 4 + 1])
+            simdiki = sonraki
+        }
+        eğer kapandi ve (uzunluk(halka) >= 6) {
+            değişken sade = sadelestir(halka)
+            eğer uzunluk(sade) >= 6 {
+                ekle(halkalar, sade)
+            }
+        }
+    }
+    döndür halkalar
+}

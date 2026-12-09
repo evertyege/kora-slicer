@@ -1,0 +1,106 @@
+// STL okuyucu: hem ASCII hem binary STL desteklenir
+içe_aktar "geo.kora"
+
+işlev bosluk_mu(b: tam) -> mantık {
+    döndür (b == 32) veya (b == 9) veya (b == 13) veya (b == 10)
+}
+
+// Satırı boşluklara göre kelimelere ayırır
+işlev kelimele(s: metin) -> dizi[metin] {
+    değişken sonuc: dizi[metin] = []
+    değişken n = uzunluk(s)
+    değişken i = 0
+    iken i < n {
+        iken (i < n) ve bosluk_mu(bayt_kodu(s, i)) {
+            i = i + 1
+        }
+        değişken bas = i
+        iken (i < n) ve (bosluk_mu(bayt_kodu(s, i)) == yanlış) {
+            i = i + 1
+        }
+        eğer i > bas {
+            ekle(sonuc, alt_metin(s, bas, i))
+        }
+    }
+    döndür sonuc
+}
+
+// Üçgenler düz dizidir: her üçgen 9 sayı (ax ay az bx by bz cx cy cz)
+işlev ascii_oku(icerik: metin) -> dizi[ondalık] {
+    değişken uc: dizi[ondalık] = []
+    değişken satirlar = bol(icerik, "\n")
+    için i = 0 .. uzunluk(satirlar) {
+        değişken k = kelimele(satirlar[i])
+        eğer (uzunluk(k) >= 4) ve (k[0] == "vertex") {
+            ekle(uc, metin_ondaliga(k[1]))
+            ekle(uc, metin_ondaliga(k[2]))
+            ekle(uc, metin_ondaliga(k[3]))
+        }
+    }
+    döndür uc
+}
+
+// 2^k (k tam sayı, negatif olabilir)
+işlev iki_us(k: tam) -> ondalık {
+    değişken r = 1.0
+    değişken i = 0
+    eğer k >= 0 {
+        iken i < k {
+            r = r * 2.0
+            i = i + 1
+        }
+    } değilse {
+        iken i < (0 - k) {
+            r = r / 2.0
+            i = i + 1
+        }
+    }
+    döndür r
+}
+
+// 4 baytı (little endian) IEEE-754 float32 olarak çözer
+işlev float32_coz(b: dizi[tam], ofset: tam) -> ondalık {
+    değişken bits: tam = b[ofset] + b[ofset + 1] * 256 + b[ofset + 2] * 65536 + b[ofset + 3] * 16777216
+    değişken isaret: tam = bits / 2147483648
+    değişken us: tam = (bits / 8388608) % 256
+    değişken mant: tam = bits % 8388608
+    değişken deger = 0.0
+    eğer us == 0 {
+        deger = (mant / 8388608.0) * iki_us(0 - 126)
+    } değilse {
+        deger = (1.0 + mant / 8388608.0) * iki_us(us - 127)
+    }
+    eğer isaret == 1 {
+        deger = -deger
+    }
+    döndür deger
+}
+
+işlev uint32_coz(b: dizi[tam], ofset: tam) -> tam {
+    döndür b[ofset] + b[ofset + 1] * 256 + b[ofset + 2] * 65536 + b[ofset + 3] * 16777216
+}
+
+işlev binary_oku(b: dizi[tam]) -> dizi[ondalık] {
+    değişken uc: dizi[ondalık] = []
+    değişken adet = uint32_coz(b, 80)
+    için i = 0 .. adet {
+        değişken o = 84 + i * 50 + 12
+        için j = 0 .. 9 {
+            ekle(uc, float32_coz(b, o + j * 4))
+        }
+    }
+    döndür uc
+}
+
+// Dosyayı okur; binary/ASCII otomatik algılanır. Hata olursa boş dizi döner.
+işlev stl_oku(yol: metin) -> dizi[ondalık] {
+    değişken b = dosya_bayt_oku(yol)
+    değişken n = uzunluk(b)
+    eğer n >= 84 {
+        değişken adet = uint32_coz(b, 80)
+        eğer 84 + adet * 50 == n {
+            döndür binary_oku(b)
+        }
+    }
+    döndür ascii_oku(dosya_oku(yol))
+}

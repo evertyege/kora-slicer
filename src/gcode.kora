@@ -1,0 +1,177 @@
+// G-code üretimi
+içe_aktar "geo.kora"
+
+// Ayar dizisi indisleri (a[...]):
+//  0 katman yüksekliği   1 çizgi genişliği   2 duvar sayısı     3 üst/alt katman sayısı
+//  4 dolgu yüzdesi       5 nozul sıcaklığı   6 yatak sıcaklığı  7 ilk katman hızı (mm/s)
+//  8 duvar hızı          9 dolgu hızı       10 filament çapı   11 geri çekme (mm)
+// 12 yatak orta x       13 yatak orta y     14 yatak x boyutu  15 yatak y boyutu
+// 16 yatak z boyutu     17 akış çarpanı
+işlev varsayilan_ayarlar() -> dizi[ondalık] {
+    değişken a: dizi[ondalık] = []
+    ekle(a, 0.2)
+    ekle(a, 0.42)
+    ekle(a, 2.0)
+    ekle(a, 4.0)
+    ekle(a, 15.0)
+    ekle(a, 220.0)
+    ekle(a, 60.0)
+    ekle(a, 20.0)
+    ekle(a, 50.0)
+    ekle(a, 80.0)
+    ekle(a, 1.75)
+    ekle(a, 0.8)
+    ekle(a, 90.0)
+    ekle(a, 90.0)
+    ekle(a, 180.0)
+    ekle(a, 180.0)
+    ekle(a, 180.0)
+    ekle(a, 1.0)
+    döndür a
+}
+
+// Durum dizisi indisleri (d[...]):
+// 0 x  1 y  2 z  3 geri çekili mi (0/1)  4 son F değeri  5 toplam E (mm)  6 tahmini süre (s)  7 toplam yol (mm)
+işlev yeni_durum() -> dizi[ondalık] {
+    değişken d: dizi[ondalık] = []
+    için i = 0 .. 8 {
+        ekle(d, 0.0)
+    }
+    döndür d
+}
+
+// Verilen uzunlukta bir çizgi için filament (E) miktarı, mm
+işlev e_miktar(uzun: ondalık, a: dizi[ondalık]) -> ondalık {
+    değişken yaricap = a[10] / 2.0
+    değişken fil_alan = 3.14159265 * yaricap * yaricap
+    değişken kesit = a[1] * a[0]
+    döndür uzun * kesit * a[17] / fil_alan
+}
+
+işlev f_degeri(hiz: ondalık) -> metin {
+    döndür "F" + tam_metne(yuvarla(hiz * 60.0))
+}
+
+işlev geri_cek(c: dizi[metin], d: dizi[ondalık], a: dizi[ondalık]) -> dizi[metin] {
+    eğer (d[3] < 0.5) ve (a[11] > 0.0) {
+        c = satir_ekle(c, "G1 E-" + ondalik_metne(a[11], 2) + " F1800\n")
+        d[3] = 1.0
+        d[4] = 0.0
+    }
+    döndür c
+}
+
+// Boşta hareket (ekstrüzyonsuz). Uzun hareketlerde geri çekme yapar.
+işlev git(c: dizi[metin], d: dizi[ondalık], a: dizi[ondalık], x: ondalık, y: ondalık) -> dizi[metin] {
+    değişken mes = mesafe(d[0], d[1], x, y)
+    eğer mes < 0.001 {
+        döndür c
+    }
+    eğer mes > 1.5 {
+        c = geri_cek(c, d, a)
+    }
+    c = satir_ekle(c, "G0 X" + ondalik_metne(x, 3) + " Y" + ondalik_metne(y, 3) + " F12000\n")
+    d[4] = 0.0
+    d[0] = x
+    d[1] = y
+    d[6] = d[6] + mes / 150.0
+    döndür c
+}
+
+// Ekstrüzyonlu hareket
+işlev cek(c: dizi[metin], d: dizi[ondalık], a: dizi[ondalık], x: ondalık, y: ondalık, hiz: ondalık) -> dizi[metin] {
+    değişken mes = mesafe(d[0], d[1], x, y)
+    eğer mes < 0.001 {
+        döndür c
+    }
+    eğer d[3] > 0.5 {
+        c = satir_ekle(c, "G1 E" + ondalik_metne(a[11], 2) + " F1800\n")
+        d[3] = 0.0
+        d[4] = 0.0
+    }
+    değişken e = e_miktar(mes, a)
+    değişken satir = "G1 X" + ondalik_metne(x, 3) + " Y" + ondalik_metne(y, 3) + " E" + ondalik_metne(e, 5)
+    değişken f = yuvarla(hiz * 60.0)
+    eğer d[4] != f {
+        satir = satir + " F" + tam_metne(f)
+        d[4] = f
+    }
+    c = satir_ekle(c, satir + "\n")
+    d[0] = x
+    d[1] = y
+    d[5] = d[5] + e
+    d[6] = d[6] + mes / hiz
+    d[7] = d[7] + mes
+    döndür c
+}
+
+// Kapalı halkayı basar; başlangıç noktası mevcut konuma en yakın köşedir.
+işlev halka_yaz(c: dizi[metin], d: dizi[ondalık], a: dizi[ondalık], h: dizi[ondalık], hiz: ondalık) -> dizi[metin] {
+    değişken n = uzunluk(h) / 2
+    değişken en_yakin = 0
+    değişken en_az = 1000000.0
+    için i = 0 .. n {
+        değişken m = mesafe(d[0], d[1], h[i * 2], h[i * 2 + 1])
+        eğer m < en_az {
+            en_az = m
+            en_yakin = i
+        }
+    }
+    c = git(c, d, a, h[en_yakin * 2], h[en_yakin * 2 + 1])
+    için j = 1 .. n + 1 {
+        değişken k = (en_yakin + j) % n
+        c = cek(c, d, a, h[k * 2], h[k * 2 + 1], hiz)
+    }
+    döndür c
+}
+
+// Dolgu parçalarını basar (her parça 4 sayı: x1 y1 x2 y2)
+işlev parcalari_yaz(c: dizi[metin], d: dizi[ondalık], a: dizi[ondalık], p: dizi[ondalık], hiz: ondalık) -> dizi[metin] {
+    için i = 0 .. uzunluk(p) / 4 {
+        c = git(c, d, a, p[i * 4], p[i * 4 + 1])
+        c = cek(c, d, a, p[i * 4 + 2], p[i * 4 + 3], hiz)
+    }
+    döndür c
+}
+
+işlev katman_basi(c: dizi[metin], d: dizi[ondalık], a: dizi[ondalık], k: tam, z: ondalık) -> dizi[metin] {
+    c = satir_ekle(c, ";LAYER:" + tam_metne(k) + "\n")
+    c = geri_cek(c, d, a)
+    c = satir_ekle(c, "G1 Z" + ondalik_metne(z, 3) + " F1200\n")
+    d[2] = z
+    d[4] = 0.0
+    eğer k == 2 {
+        c = satir_ekle(c, "M106 P1 S255 ; parça fanı\n")
+    }
+    döndür c
+}
+
+işlev baslangic_gcode(a: dizi[ondalık]) -> metin {
+    değişken s = "; kora-slicer (Kora dili ile yazıldı)\n"
+    s = s + "M83 ; göreli ekstrüzyon\n"
+    s = s + "G90 ; mutlak konum\n"
+    s = s + "M140 S" + ondalik_metne(a[6], 0) + " ; yatak ısıt (beklemeden)\n"
+    s = s + "M104 S" + ondalik_metne(a[5] - 40.0, 0) + " ; nozul ön ısıtma\n"
+    s = s + "G28 ; eksenleri sıfırla\n"
+    s = s + "M190 S" + ondalik_metne(a[6], 0) + "\n"
+    s = s + "M109 S" + ondalik_metne(a[5], 0) + "\n"
+    s = s + "M106 S0\n"
+    s = s + "G1 Z5 F1200\n"
+    s = s + "G1 X10 Y6 F12000\n"
+    s = s + "G1 Z" + ondalik_metne(a[0], 3) + " F1200\n"
+    s = s + "G1 E" + ondalik_metne(a[11], 2) + " F1800 ; temizleme çizgisi\n"
+    s = s + "G1 X70 Y6 E" + ondalik_metne(e_miktar(60.0, a) * 2.0, 4) + " F1200\n"
+    s = s + "G1 E-" + ondalik_metne(a[11], 2) + " F1800\n"
+    döndür s
+}
+
+işlev bitis_gcode(a: dizi[ondalık], z: ondalık) -> metin {
+    değişken s = "; --- bitiş ---\n"
+    s = s + "G1 Z" + ondalik_metne(en_kucuk_o(z + 10.0, a[16]), 2) + " F1200\n"
+    s = s + "M104 S0\n"
+    s = s + "M140 S0\n"
+    s = s + "M106 S0\n"
+    s = s + "G1 Y" + ondalik_metne(a[15] - 5.0, 1) + " F3000 ; baskıyı öne al\n"
+    s = s + "M84 ; motorları serbest bırak\n"
+    döndür s
+}
