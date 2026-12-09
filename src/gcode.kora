@@ -6,7 +6,8 @@ içe_aktar "geo.kora"
 //  4 dolgu yüzdesi       5 nozul sıcaklığı   6 yatak sıcaklığı  7 ilk katman hızı (mm/s)
 //  8 duvar hızı          9 dolgu hızı       10 filament çapı   11 geri çekme (mm)
 // 12 yatak orta x       13 yatak orta y     14 yatak x boyutu  15 yatak y boyutu
-// 16 yatak z boyutu     17 akış çarpanı
+// 16 yatak z boyutu     17 akış çarpanı     18 etek (skirt) tur 19 etek mesafe (mm)
+// 20 kenar (brim) tur
 işlev varsayilan_ayarlar() -> dizi[ondalık] {
     değişken a: dizi[ondalık] = []
     ekle(a, 0.2)
@@ -27,6 +28,9 @@ işlev varsayilan_ayarlar() -> dizi[ondalık] {
     ekle(a, 180.0)
     ekle(a, 180.0)
     ekle(a, 1.0)
+    ekle(a, 1.0)
+    ekle(a, 4.0)
+    ekle(a, 0.0)
     döndür a
 }
 

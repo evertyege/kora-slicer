@@ -69,6 +69,53 @@ işlev hepsini_kaydir(halkalar: dizi[dizi[ondalık]], d: ondalık) -> dizi[dizi[
     döndür s
 }
 
+// Dış konturu (imzali_alan > 0) dışa doğru d mm kaydırır (skirt / brim için).
+işlev disa_kaydir(h: dizi[ondalık], d: ondalık) -> dizi[ondalık] {
+    değişken n = uzunluk(h) / 2
+    değişken sonuc: dizi[ondalık] = []
+    için i = 0 .. n {
+        değişken onceki = (i + n - 1) % n
+        değişken sonraki = (i + 1) % n
+        değişken e1x = h[i * 2] - h[onceki * 2]
+        değişken e1y = h[i * 2 + 1] - h[onceki * 2 + 1]
+        değişken e2x = h[sonraki * 2] - h[i * 2]
+        değişken e2y = h[sonraki * 2 + 1] - h[i * 2 + 1]
+        değişken l1 = karekok(e1x * e1x + e1y * e1y)
+        değişken l2 = karekok(e2x * e2x + e2y * e2y)
+        eğer (l1 < 0.000001) veya (l2 < 0.000001) {
+            ekle(sonuc, h[i * 2])
+            ekle(sonuc, h[i * 2 + 1])
+            devam
+        }
+        // Dışa doğru normaller (sol normalin tersi)
+        değişken n1x = e1y / l1
+        değişken n1y = (0.0 - e1x) / l1
+        değişken n2x = e2y / l2
+        değişken n2y = (0.0 - e2x) / l2
+        değişken k = 1.0 + n1x * n2x + n1y * n2y
+        eğer k < 0.2 {
+            k = 0.2
+        }
+        ekle(sonuc, h[i * 2] + (n1x + n2x) * d / k)
+        ekle(sonuc, h[i * 2 + 1] + (n1y + n2y) * d / k)
+    }
+    döndür sonuc
+}
+
+// Yalnızca dış konturları (delikler hariç) dışa d mm kaydırır.
+işlev dis_cevre_kaydir(halkalar: dizi[dizi[ondalık]], d: ondalık) -> dizi[dizi[ondalık]] {
+    değişken s: dizi[dizi[ondalık]] = []
+    için i = 0 .. uzunluk(halkalar) {
+        eğer imzali_alan(halkalar[i]) > 0.0 {
+            değişken k = disa_kaydir(halkalar[i], d)
+            eğer uzunluk(k) >= 6 {
+                ekle(s, k)
+            }
+        }
+    }
+    döndür s
+}
+
 // Dolgu çizgileri: yon 0 ise x + y = c, yon 1 ise x - y = c doğruları (45 derece).
 // aralik = c değerleri arası fark. Çift-tek kuralıyla halkaların içi taranır.
 // Çıktı: her parça 4 sayı (x1 y1 x2 y2); tek numaralı çizgiler ters yönlüdür (zigzag).

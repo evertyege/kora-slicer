@@ -17,7 +17,7 @@ işlev kullanim() -> hiç {
     yazdır("Kullanım: kora-slicer model.stl [cikti.gcode] [ayar=deger ...]")
     yazdır("Ayarlar : katman=0.2 cizgi=0.42 duvar=2 ust=4 dolgu=15 nozul=220 yatak=60")
     yazdır("          hiz1=20 hizd=50 hizi=80 cap=1.75 geri=0.8 orta_x=90 orta_y=90")
-    yazdır("          baslangic=dosya.gcode bitis=dosya.gcode")
+    yazdır("          etek=1 etek_mesafe=4.0 kenar=0 baslangic=dosya.gcode bitis=dosya.gcode")
 }
 
 // ayar adını a[] indisine çevirir; bilinmiyorsa -1
@@ -66,6 +66,15 @@ işlev ayar_indisi(ad: metin) -> tam {
     }
     eğer ad == "akis" {
         döndür 17
+    }
+    eğer ad == "etek" {
+        döndür 18
+    }
+    eğer ad == "etek_mesafe" {
+        döndür 19
+    }
+    eğer ad == "kenar" {
+        döndür 20
     }
     döndür 0 - 1
 }
@@ -188,6 +197,27 @@ işlev ana() -> tam {
         eğer k == 0 {
             hiz_duvar = a[7]
             hiz_dolgu = a[7]
+
+            // İlk katman: Etek (skirt) — modelden uzakta nozul temizleme çizgisi
+            değişken etek_sayisi: tam = yuvarla(a[18])
+            için et = 0 .. etek_sayisi {
+                değişken mesafe_et = a[19] + et * a[1]
+                değişken etek_halkalar = dis_cevre_kaydir(halkalar, mesafe_et)
+                için j = 0 .. uzunluk(etek_halkalar) {
+                    c = halka_yaz(c, d, a, etek_halkalar[j], a[7])
+                }
+            }
+
+            // İlk katman: Kenar (brim) — dıştan içe doğru modele bitişik yapışma çizgileri
+            değişken kenar_sayisi: tam = yuvarla(a[20])
+            için kn = 0 .. kenar_sayisi {
+                değişken seviye_kn = kenar_sayisi - 1 - kn
+                değişken mesafe_kn = a[1] * (seviye_kn + 0.5)
+                değişken kenar_halkalar = dis_cevre_kaydir(halkalar, mesafe_kn)
+                için j = 0 .. uzunluk(kenar_halkalar) {
+                    c = halka_yaz(c, d, a, kenar_halkalar[j], a[7])
+                }
+            }
         }
 
         // Duvarlar: içten dışa

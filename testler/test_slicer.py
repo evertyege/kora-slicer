@@ -45,7 +45,7 @@ class SlicerTest(unittest.TestCase):
         return gcode_onizle.oku(cikti)
 
     def test_kup_ascii(self):
-        katmanlar, e, yol, sinir = self.dilimle(model_uret.kup(20), "kup")
+        katmanlar, e, yol, sinir = self.dilimle(model_uret.kup(20), "kup", False, "etek=0")
         self.assertEqual(len(katmanlar), 100)
         # yatak ortasına yerleşir, dış çeper yarım çizgi genişliği içeride
         self.assertAlmostEqual(sinir[0], 80.21, places=1)
@@ -82,6 +82,17 @@ class SlicerTest(unittest.TestCase):
     def test_hatali_girdi(self):
         r = subprocess.run([str(self.exe), str(self.dizin / "yok.stl")], capture_output=True, text=True, encoding="utf-8")
         self.assertNotEqual(r.returncode, 0)
+
+    def test_etek_ve_kenar_ilk_katmanda(self):
+        # 20 mm küp (80..100). etek=1 (4mm uzakta -> 76..104) ve kenar=3 basılmalı,
+        # ancak 2. katmanda (k=1) sadece 80..100 içinde kalmalı.
+        katmanlar, _, _, _ = self.dilimle(model_uret.kup(20), "etek_kenar", False, "etek=1", "etek_mesafe=4.0", "kenar=3")
+        k0_xs = [x for seg in katmanlar[0] for x in (seg[0], seg[2])]
+        k1_xs = [x for seg in katmanlar[1] for x in (seg[0], seg[2])]
+        self.assertLess(min(k0_xs), 77.0)
+        self.assertGreater(max(k0_xs), 103.0)
+        self.assertGreater(min(k1_xs), 79.9)
+        self.assertLess(max(k1_xs), 100.1)
 
 
 if __name__ == "__main__":

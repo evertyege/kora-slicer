@@ -14,6 +14,7 @@ Kodun tamamı Kora ile yazıldı; Kora derleyicisi onu C99'a çevirir, yani dili
 - Çok duvarlı çeper (miter ofset), duvarlar içten dışa basılır
 - 45° dolgu (alt/üst katmanlarda dolu, aralarda yüzdeli), katmanlar arası dönüşümlü yön
 - Geri çekme (retraction), ilk katman yavaş, 3. katmanda fan
+- **Skirt (`etek`) ve Brim (`kenar`):** İlk katmanda nozul temizleme eteği ve yapışma kenarı
 - G-code: göreli ekstrüzyon, sabit basamaklı sayılar, özet (filament, süre)
 
 ## Kurulum ve kullanım
@@ -27,7 +28,7 @@ python derle.py                       # kora-slicer(.exe) üretir
 ```
 
 Ayarlar: `katman` `cizgi` `duvar` `ust` `dolgu` `nozul` `yatak` `hiz1` (ilk katman) `hizd` (duvar) `hizi` (dolgu)
-`cap` (filament çapı) `geri` (geri çekme mm) `orta_x` `orta_y` `akis`.
+`cap` (filament çapı) `geri` (geri çekme mm) `orta_x` `orta_y` `akis` `etek` (skirt tur, varsayılan 1) `etek_mesafe` (mm, varsayılan 4.0) `kenar` (brim tur, varsayılan 0).
 Kendi başlangıç/bitiş G-code'unu kullanmak için: `baslangic=dosya.gcode bitis=dosya.gcode`.
 
 ## Yazdırmadan önce MUTLAKA önizle
@@ -46,7 +47,7 @@ Katman çizimi ve filament/sınır özetini verir. Örnek (20 mm küp, katman 0 
       başlangıç G-code'unu `baslangic=` ile ver.
 - Üst/alt yüzeyler "son N katman" kuralıyla bulunur; eğimli yüzeylerde (küre tepesi gibi) gerçek üst yüzey
   tespiti yok, o bölgelerde dolgu seyrek kalır.
-- Destek yapısı, kenar (brim/skirt), köprü, sıcaklık/hız kule testleri yok.
+- Destek yapısı, köprü, sıcaklık/hız kule testleri yok.
 - Dış çeper ofseti basit miter birleşimdir; çok ince duvarlı/keskin modellerde çöken halka atılır.
 
 ## Testler
