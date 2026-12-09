@@ -31,6 +31,15 @@ Ayarlar: `katman` `cizgi` `duvar` `ust` `dolgu` `nozul` `yatak` `hiz1` (ilk katm
 `cap` (filament çapı) `geri` (geri çekme mm) `orta_x` `orta_y` `akis` `etek` (skirt tur, varsayılan 1) `etek_mesafe` (mm, varsayılan 4.0) `kenar` (brim tur, varsayılan 0).
 Kendi başlangıç/bitiş G-code'unu kullanmak için: `baslangic=dosya.gcode bitis=dosya.gcode`.
 
+## Bambu Lab (A1 Mini) için `.gcode.3mf` Paketleme
+Bambu Studio ham `.gcode` dosyalarını doğrudan yazıcıya göndermez; `araclar/bambu_3mf.py` ile `.gcode.3mf` paketine çevirebilirsin:
+
+```bash
+./kora-slicer ornekler/kup20.stl cikti.gcode baslangic=profiller/a1_mini_baslangic.gcode bitis=profiller/a1_mini_bitis.gcode etek=1 kenar=4
+python araclar/bambu_3mf.py cikti.gcode -o cikti.gcode.3mf
+```
+Hazır paketlenmiş örnek: [ornekler/kup20_a1_mini.gcode.3mf](ornekler/kup20_a1_mini.gcode.3mf).
+
 ## Yazdırmadan önce MUTLAKA önizle
 ```bash
 python araclar/gcode_onizle.py cikti.gcode 0 10 50 -o onizleme.png

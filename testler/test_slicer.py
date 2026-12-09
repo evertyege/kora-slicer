@@ -94,6 +94,26 @@ class SlicerTest(unittest.TestCase):
         self.assertGreater(min(k1_xs), 79.9)
         self.assertLess(max(k1_xs), 100.1)
 
+    def test_bambu_3mf_paketleme(self):
+        import hashlib
+        import zipfile
+        sys.path.insert(0, str(KOK / "araclar"))
+        import bambu_3mf
+
+        gc = self.dizin / "ornek.gcode"
+        gc.write_text("G28\nG1 X10 Y10 E1.0\n", encoding="utf-8")
+        out_3mf = self.dizin / "ornek.gcode.3mf"
+        bambu_3mf.package_3mf(gc, out_3mf)
+
+        self.assertTrue(out_3mf.exists())
+        with zipfile.ZipFile(out_3mf, "r") as zf:
+            names = set(zf.namelist())
+            self.assertIn("Metadata/plate_1.gcode", names)
+            self.assertIn("Metadata/plate_1.gcode.md5", names)
+            self.assertIn("Metadata/slice_info.config", names)
+            md5 = zf.read("Metadata/plate_1.gcode.md5").decode("utf-8")
+            self.assertEqual(md5, hashlib.md5(gc.read_bytes()).hexdigest())
+
 
 if __name__ == "__main__":
     unittest.main()
