@@ -34,11 +34,7 @@ işlev en_kucuk_t(a: tam, b: tam) -> tam {
     döndür b
 }
 
-// En yakın tam sayıya yuvarla
-işlev yuvarla(x: ondalık) -> tam {
-    değişken t: tam = taban(x + 0.5)
-    döndür t
-}
+// Not: yuvarla(x) Kora v0.4 ile yerleşiktir (floor(x + 0.5)).
 
 // Noktayı 0.001 mm hassasiyetle tek bir tam sayı anahtara çevirir
 // (kesit uçlarını eşleştirmek için)

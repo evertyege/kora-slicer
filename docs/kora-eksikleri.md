@@ -7,16 +7,20 @@
 - [x] Binary dosya okuma (`dosya_bayt_oku`)
 - [x] `için` döngüsü, `kır`, `devam`
 
-## Slicer yazarken bulunan, henüz giderilmeyenler
-- [ ] **Başka dosyadan içe aktarılan `yapı` tipi, kullanan dosyada tanınmıyor** ("Geçersiz tip").
-      Parser her dosyayı tek başına ayrıştırdığı için yapı adları dosyalar arası bilinmiyor.
-      Bu yüzden slicer yapı kullanmaz; her şey düz `dizi[ondalık]`.
-- [ ] `döndür []` boş dizi literali dönüş tipini bilmiyor (`dizi[tam]` varsayıyor); önce tipli bir
-      yerel boş dizi tanımlayıp onu döndürmek gerekiyor.
-- [ ] Diziler ve yapılar fonksiyonlara değer olarak geçiyor: çağrılan fonksiyondaki `ekle` çağıranı
-      etkilemiyor (eleman ataması etkiliyor). Çözüm: diziyi geri döndürmek. Referans/işaretçi geçişi
-      dile eklenebilir.
-- [ ] Global sabit yok.
-- [ ] `ondalık` → `tam` dönüşümü örtük (kırpma); açık bir `tam(x)` / `yuvarla(x)` yerleşiği olmalı.
-- [ ] Dosyaya ekleme (append) ve satır satır yazma yok; büyük çıktılar bellekte birleştiriliyor.
-- [ ] Hata mesajları dosya adını göstermiyor (çok dosyalı projede hangi dosya belli olmuyor).
+## Giderildi (Kora v0.4)
+- [x] Başka dosyadan içe aktarılan `yapı` tipleri artık tanınıyor (parser önce tüm dosyalardaki yapı adlarını tarıyor).
+- [x] `döndür []`, `ekle(d, [])`, yapı alanı ve işlev argümanı olarak boş dizi: beklenen tipten tiplenir.
+- [x] Diziler **referans tipi**: işlev içindeki `ekle` çağıranı etkiler (yapılar hâlâ değerle geçer).
+- [x] Global `sabit ADI: tip = ifade`.
+- [x] Açık dönüşümler: `tama(x)`, `ondaliga(x)`, `yuvarla(x)` (yarımlar yukarı).
+- [x] `dosya_ekle`, `dosya_var_mi`, `girdi_oku`, `cikis`, `rastgele`, `tan/asin/acos/atan2/kuvvet`.
+- [x] Hata mesajları dosya adını gösteriyor.
+
+## Hâlâ eksik olanlar
+- [ ] Örtük `ondalık` → `tam` dönüşümü hâlâ var (kırpar); yeni kodda `tama()` / `yuvarla()` kullanın.
+- [ ] Satır satır akış (stream) yazma yok; büyük çıktılar bellekte birleştirilip `dosya_yaz` ile yazılıyor.
+- [ ] Yapılar fonksiyonlara değerle geçiyor (alan değişiklikleri çağırana dönmez).
+
+## Slicer'da yapılabilecek sadeleştirme
+Slicer v0.1 bu eksikler yüzünden düz `dizi[ondalık]` + "diziyi geri döndür" kalıbıyla yazıldı. Kora v0.4 ile
+`yapı Ucgen`, `yapı Dilim` vb. kullanılarak sadeleştirilebilir; davranış değişmeden yapılmalı (testler korur).
